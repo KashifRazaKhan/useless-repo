@@ -11,4 +11,7 @@ jobs:
 
       - name: Show the date
         run: date
+
+      - name: Cause an error
+        run: exit: 1
           
