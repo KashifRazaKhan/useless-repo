@@ -9,19 +9,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Get the code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run tests
-        run: pytest
+      - run: pip install -r requirements.txt
+      - run: pytest
 
   build:
     runs-on: ubuntu-latest
@@ -31,16 +24,12 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Get the code
-        uses: actions/checkout@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Build and push
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
@@ -56,17 +45,23 @@ jobs:
       contents: read
       packages: read
     steps:
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Deploy
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${{ github.sha }}
           docker pull $IMAGE
           docker stop myapp || true
           docker rm myapp || true
-          docker run -d --name myapp -p 8000:8000 --restart unless-stopped $IMAGE
+          docker run -d --name myapp -p 127.0.0.1:8000:8000 --restart unless-stopped $IMAGE
+      - name: Health check
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl -fs http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          docker logs myapp
+          exit 1
